@@ -63,6 +63,9 @@ UPDATE : "update"i
 SET : "set"i
 
 EXIT : "exit"i
+INDEX : "index"i
+UNIQUE : "unique"i
+ON : "on"i
 
 
 // QUERY
@@ -78,6 +81,8 @@ query : create_table_query
       | select_query
       | show_tables_query
       | update_query
+      | create_index_query
+      | drop_index_query
 
 
 // CREATE TABLE
@@ -104,6 +109,7 @@ drop_table_query : DROP TABLE table_name
 
 // EXPLAIN
 explain_query : EXPLAIN table_name
+              | EXPLAIN select_query
 
 // DESCRIBE
 describe_query : DESCRIBE table_name
@@ -152,3 +158,12 @@ show_tables_query : SHOW TABLES
 update_query : UPDATE table_name SET assignment_list [where_clause]
 assignment_list : assignment ("," assignment)*
 assignment : column_name EQUAL value
+
+// CREATE INDEX
+create_index_query : CREATE [UNIQUE] INDEX index_name ON table_name LP column_name RP
+
+// DROP INDEX
+drop_index_query : DROP INDEX index_name ON table_name
+
+// INDEX NAME
+index_name : IDENTIFIER

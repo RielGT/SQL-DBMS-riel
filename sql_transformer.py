@@ -83,10 +83,13 @@ class SQLTransformer(Transformer):
         return items
 
     def explain_query(self, items):
-        self.statement = items[0].lower()
-        self.table = {
-            "table_name": items[1]
-        }
+        if isinstance(items[1], str):
+            self.statement = items[0].lower()
+            self.table = {
+                "table_name": items[1]
+            }
+        else:
+            self.statement = "explain select"
         return items
 
     def describe_query(self, items):
@@ -262,3 +265,24 @@ class SQLTransformer(Transformer):
     
     def assignment(self, items):
         return {items[0]: items[2]}
+
+    def create_index_query(self, items):
+        self.statement = "create index"
+        self.table = {
+            "index_name": items[3],
+            "table_name": items[5],
+            "column_name": items[7],
+            "is_unique": items[1] is not None
+        }
+        return items
+
+    def drop_index_query(self, items):
+        self.statement = "drop index"
+        self.table = {
+            "index_name": items[2],
+            "table_name": items[4]
+        }
+        return items
+
+    def index_name(self, items):
+        return items[0].value.lower()

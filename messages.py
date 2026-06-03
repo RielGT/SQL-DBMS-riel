@@ -227,3 +227,32 @@ class UpdateReferentialIntegrityError(Exception):
     """Raised when the foreign key constraint is violated."""
     def __init__(self):
         super().__init__("Update has failed: Referential integrity violation")
+
+
+class CreateIndexSuccess(SuccessLog):
+    def __init__(self, index_name):
+        self.index_name = index_name
+        super().__init__(f"Index '{self.index_name}' is created")
+
+
+class DropIndexSuccess(SuccessLog):
+    def __init__(self, index_name):
+        self.index_name = index_name
+        super().__init__(f"Index '{self.index_name}' is dropped")
+
+
+class IndexExistenceError(Exception):
+    def __init__(self, index_name):
+        self.index_name = index_name
+        super().__init__(f"Create index has failed: '{self.index_name}' already exists")
+
+
+class NoSuchIndex(Exception):
+    def __init__(self, index_name):
+        self.index_name = index_name
+        super().__init__(f"Drop index has failed: '{self.index_name}' does not exist")
+
+
+class UniqueIndexViolationError(Exception):
+    def __init__(self):
+        super().__init__("Unique index violation: duplicate value")

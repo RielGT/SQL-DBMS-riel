@@ -19,6 +19,18 @@ class DataObject:
         return cls(**data)
 
 
+class Index(DataObject):
+    def __init__(self, index_name: str, table_name: str, column_name: str, is_unique: bool = False):
+        self.index_name = index_name
+        self.table_name = table_name
+        self.column_name = column_name
+        self.is_unique = is_unique
+
+    def __str__(self):
+        unique_str = "UNIQUE " if self.is_unique else ""
+        return f"{unique_str}INDEX {self.index_name} ON {self.table_name}({self.column_name})"
+
+
 class Table(DataObject):
     def __init__(
         self, 
