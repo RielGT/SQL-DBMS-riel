@@ -267,7 +267,186 @@ class DBMS:
         table_db.close_db()
         
         return DeleteResult(success_cnt), DeleteReferentialIntegrityPassed(fail_cnt) if fail_cnt else None
+    
+    
+    def update(self, table_name: str, set_clauses: dict, where_clause: str):
+        self.meta_db.open_db()
+        table_key = self.meta_db.create_key_from_value(table_name)
+        table = self.meta_db.get(table_key)
+        if not table:
+            raise NoSuchTable()
+        self.meta_db.close_db()
         
+        for column_name in set_clauses:
+            if column_name not in table.columns:
+                raise UpdateColumnExistenceError(column_name)
+        
+        table_db = DB(table_name)
+        table_db.open_db()
+        cursor = table_db.create_cursor()
+        
+        success_cnt = 0
+        fail_cnt = 0
+        key_value_pair = cursor.first()
+        
+        while key_value_pair:
+            key, value = key_value_pair
+            record = Record.deserialize(value)
+            satisfies = self._evaluate_condition(deepcopy(where_clause), [table], record.data) if where_clause else True
+            
+            if satisfies == True:
+                # Validate types and NOT NULL
+                valid = True
+                for column_name, new_value in set_clauses.items():
+                    column_type = table.columns[column_name]
+                    if not is_valid_type(column_type, new_value):
+                        fail_cnt += 1
+                        valid = False
+                        break
+                    if new_value is None and column_name in table.not_null_keys:
+                        fail_cnt += 1
+                        valid = False
+                        break
+                
+                if valid:
+                    # Build updated data
+                    new_data = dict(record.data)
+                    pk_updated = False
+                    new_primary_value = list(record.primary_value) if record.primary_value else None
+                    
+                    for column_name, new_value in set_clauses.items():
+                        new_data[column_name] = new_value
+                        if table.primary_key and column_name in table.primary_key:
+                            pk_updated = True
+                            pk_columns = [col for col in table.columns.keys() if col in table.primary_key]
+                            idx = pk_columns.index(column_name)
+                            new_primary_value[idx] = new_value
+                    
+                    # Check PK constraints
+                    pk_valid = True
+                    if pk_updated:
+                        new_primary_value = tuple(new_primary_value)
+                        new_key = table_db.create_key_from_value(new_primary_value)
+                        if new_key != key and table_db.exists(new_key):
+                            fail_cnt += 1
+                            pk_valid = False
+                        elif list(record.referenced_by.values()):
+                            fail_cnt += 1
+                            pk_valid = False
+                    
+                    if pk_valid:
+                        # Check FK constraints
+                        fk_valid = True
+                        fk_new_refs = []  # [(column_name, ref_table_name, ref_col_name, ref_record, ref_key, ref_db)]
+                        
+                        for column_name, new_value in set_clauses.items():
+                            if table.foreign_keys and column_name in table.foreign_keys:
+                                ref_table_name, ref_col_name = table.foreign_keys[column_name]
+                                if new_value is not None:
+                                    self.meta_db.open_db()
+                                    ref_table = self.meta_db.get(self.meta_db.create_key_from_value(ref_table_name))
+                                    self.meta_db.close_db()
+                                    
+                                    ref_db = DB(ref_table_name)
+                                    ref_db.open_db()
+                                    ref_key = ref_db.create_key_from_value((new_value,))
+                                    ref_record = None
+                                    if len(ref_table.primary_key) == 1:
+                                        ref_record = ref_db.get(ref_key)
+                                    else:
+                                        for pk_val in ref_db.keys():
+                                            if ref_key.decode() in pk_val.decode():
+                                                ref_record = ref_db.get(pk_val)
+                                                break
+                                    if ref_record is None:
+                                        ref_db.close_db()
+                                        fk_valid = False
+                                        break
+                                    fk_new_refs.append((column_name, ref_table_name, ref_col_name, ref_record, ref_key, ref_db))
+                                else:
+                                    fk_new_refs.append((column_name, ref_table_name, ref_col_name, None, None, None))
+                        
+                        if not fk_valid:
+                            for _, _, _, _, _, ref_db in fk_new_refs:
+                                if ref_db:
+                                    ref_db.close_db()
+                            fail_cnt += 1
+                        else:
+                            # Apply update
+                            if pk_updated:
+                                # Remove old FK references
+                                if record.referencing:
+                                    for (ref_t, ref_c), vals in list(record.referencing.items()):
+                                        for old_v in vals:
+                                            self._remove_reference(ref_t, table_name, ref_c, old_v)
+                                
+                                # Add new FK references
+                                new_referencing = {}
+                                for col, ref_t, ref_c, ref_rec, ref_k, ref_db in fk_new_refs:
+                                    if ref_rec:
+                                        ref_rec.add_to_referenced_by(table_name, col, new_data[col])
+                                        ref_db.put(ref_k, ref_rec)
+                                        new_referencing.setdefault((ref_t, ref_c), set()).add(new_data[col])
+                                    if ref_db:
+                                        ref_db.close_db()
+                                
+                                new_record = Record(table_name, new_data, new_primary_value, new_referencing, record.referenced_by)
+                                table_db.delete(key)
+                                table_db.put(new_key, new_record)
+                            else:
+                                # Remove old FK references for updated columns
+                                for column_name in set_clauses:
+                                    if table.foreign_keys and column_name in table.foreign_keys:
+                                        old_value = record.data[column_name]
+                                        ref_t, ref_c = table.foreign_keys[column_name]
+                                        if old_value is not None:
+                                            self._remove_reference(ref_t, table_name, ref_c, old_value)
+                                        if (ref_t, ref_c) in record.referencing:
+                                            record.referencing[(ref_t, ref_c)].discard(old_value)
+                                            if len(record.referencing[(ref_t, ref_c)]) == 0:
+                                                del record.referencing[(ref_t, ref_c)]
+                                
+                                # Add new FK references
+                                for col, ref_t, ref_c, ref_rec, ref_k, ref_db in fk_new_refs:
+                                    if ref_rec:
+                                        ref_rec.add_to_referenced_by(table_name, col, new_data[col])
+                                        ref_db.put(ref_k, ref_rec)
+                                    if ref_db:
+                                        ref_db.close_db()
+                                
+                                # Update record's referencing dict
+                                for col, ref_t, ref_c, _, _, _ in fk_new_refs:
+                                    if new_data[col] is not None:
+                                        record.referencing.setdefault((ref_t, ref_c), set()).add(new_data[col])
+                                
+                                record.data = new_data
+                                table_db.put(key, record)
+                            
+                            success_cnt += 1
+            
+            key_value_pair = cursor.next()
+        
+        table_db.discard_cursor(cursor)
+        table_db.close_db()
+        return UpdateResult(success_cnt), UpdateReferentialIntegrityPassed(fail_cnt) if fail_cnt else None
+    
+    
+    def _remove_reference(self, ref_table_name, table_name, ref_col, old_value):
+        """Remove a reference from records in the referenced table."""
+        ref_db = DB(ref_table_name)
+        ref_db.open_db()
+        cursor = ref_db.create_cursor()
+        kv = cursor.first()
+        while kv:
+            k, v = kv
+            ref_record = Record.deserialize(v)
+            if (table_name, ref_col) in ref_record.referenced_by and old_value in ref_record.referenced_by[(table_name, ref_col)]:
+                ref_record.remove_referenced_by(table_name, ref_col, old_value)
+                ref_db.put(k, ref_record)
+            kv = cursor.next()
+        ref_db.discard_cursor(cursor)
+        ref_db.close_db()
+    
     
     def _evaluate_condition(self, condition, table_list: List[Table], record: dict):
         def get_record_value(operand):

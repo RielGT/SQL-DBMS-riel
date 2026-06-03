@@ -42,6 +42,11 @@ def main():
                     print(PROMPT + str(result))
                     if extra:
                         print(PROMPT + str(extra))
+                elif statement == "update":
+                    result, extra = dbms.update(table["table_name"], record, where)
+                    print(PROMPT + str(result))
+                    if extra:
+                        print(PROMPT + str(extra))
                 elif statement == "select":
                     output = dbms.select(tables, select_columns, where)
                     print(PROMPT + output)
@@ -50,6 +55,8 @@ def main():
                     NonExistingColumnDefError, TableExistenceError, CharLengthError, DropReferencedTableError, 
                     InsertTypeMismatchError, InsertColumnExistenceError, InsertColumnNonNullableError,
                     InsertDuplicatePrimaryKeyError, InsertReferentialIntegrityError,
+                    UpdateTypeMismatchError, UpdateColumnExistenceError, UpdateColumnNonNullableError,
+                    UpdateDuplicatePrimaryKeyError, UpdateReferentialIntegrityError,
                     SelectTableExistenceError, SelectColumnResolveError, 
                     WhereIncomparableError, WhereTableNotSpecified, WhereColumnNotExist, WhereAmbiguousReference) as e:
                 print(PROMPT + str(e))

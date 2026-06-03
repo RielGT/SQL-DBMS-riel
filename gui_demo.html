@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL DBMS - GUI Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #333;
+            font-size: 20px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .query-input {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .query-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff3344;
+        }
+
+        .output-area {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .output-area.error {
+            color: #ff4757;
+        }
+
+        .output-area.success {
+            color: #2ed573;
+        }
+
+        .tables-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .tables-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .table-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid #667eea;
+        }
+
+        .table-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .table-card h3 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .table-card p {
+            color: #666;
+            font-size: 12px;
+        }
+
+        .quick-queries {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .query-chip {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            padding: 12px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #667eea;
+            transition: all 0.3s;
+        }
+
+        .query-chip:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .status-bar {
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #2ed573;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .demo-badge {
+            background: #ffa502;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .history-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid #f0f0f0;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #666;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .history-item:hover {
+            background: #f8f9fa;
+            color: #667eea;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗄️ SQL DBMS Interface</h1>
+            <p>Interactive Database Management System <span class="demo-badge">DEMO MODE</span></p>
+        </header>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2>📝 SQL Query Editor</h2>
+                <textarea 
+                    class="query-input" 
+                    id="queryInput"
+                    placeholder="Enter your SQL query here...
+
+Examples:
+CREATE TABLE users (id INT, name CHAR(50), email CHAR(100));
+INSERT INTO users VALUES (1, 'John Doe', 'john@example.com');
+SELECT * FROM users;
+SHOW TABLES;"
+                ></textarea>
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="executeQuery()">▶ Execute</button>
+                    <button class="btn btn-secondary" onclick="clearQuery()">🗑 Clear</button>
+                    <button class="btn btn-secondary" onclick="formatQuery()">✨ Format</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>📊 Query Results</h2>
+                <div class="output-area" id="outputArea">
+                    Ready to execute queries...
+                </div>
+                <div class="button-group" style="margin-top: 15px;">
+                    <button class="btn btn-secondary" onclick="copyResults()">📋 Copy Results</button>
+                    <button class="btn btn-danger" onclick="clearResults()">🔴 Clear Output</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="tables-panel">
+            <h2>📁 Database Tables</h2>
+            <div class="tables-grid" id="tablesGrid">
+                <div class="table-card" onclick="loadTable('users')">
+                    <h3>👥 users</h3>
+                    <p>3 columns • 5 records</p>
+                </div>
+                <div class="table-card" onclick="loadTable('products')">
+                    <h3>📦 products</h3>
+                    <p>5 columns • 12 records</p>
+                </div>
+                <div class="table-card" onclick="loadTable('orders')">
+                    <h3>🛒 orders</h3>
+                    <p>6 columns • 8 records</p>
+                </div>
+                <div class="table-card" onclick="createNewTable()">
+                    <h3>➕ Create New</h3>
+                    <p>Click to create a new table</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2>⚡ Quick Queries</h2>
+                <div class="quick-queries">
+                    <div class="query-chip" onclick="insertQuery('SHOW TABLES;')">SHOW TABLES;</div>
+                    <div class="query-chip" onclick="insertQuery('SELECT * FROM users;')">SELECT * FROM users;</div>
+                    <div class="query-chip" onclick="insertQuery('SELECT * FROM products;')">SELECT * FROM products;</div>
+                    <div class="query-chip" onclick="insertQuery('SELECT * FROM orders;')">SELECT * FROM orders;</div>
+                    <div class="query-chip" onclick="insertQuery('DESCRIBE users;')">DESCRIBE users;</div>
+                    <div class="query-chip" onclick="insertQuery('CREATE TABLE test (id INT, name CHAR(50));')">CREATE TABLE...</div>
+                </div>
+            </div>
+
+            <div class="panel history-panel">
+                <h2>📜 Query History</h2>
+                <div class="history-list" id="historyList">
+                    <div class="history-item" onclick="loadHistoryQuery('SHOW TABLES')">SHOW TABLES</div>
+                    <div class="history-item" onclick="loadHistoryQuery('SELECT * FROM users')">SELECT * FROM users</div>
+                    <div class="history-item" onclick="loadHistoryQuery('INSERT INTO users VALUES (1, \'John\', \'john@example.com\')')">INSERT INTO users...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-dot"></div>
+                <span>Database Connected</span>
+            </div>
+            <div class="status-item">
+                <span>📊 3 tables • 25 total records</span>
+            </div>
+            <div class="status-item">
+                <span>⏱️ Last query: 0.023s</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Demo data - simulating database responses
+        const demoResponses = {
+            'SHOW TABLES': `+----------------+
+| Tables_in_DB   |
++----------------+
+| users          |
+| products       |
+| orders         |
++----------------+
+3 rows in set`,
+
+            'SELECT * FROM users': `+----+------------+---------------------+
+| id | name       | email               |
++----+------------+---------------------+
+| 1  | John Doe   | john@example.com    |
+| 2  | Jane Smith | jane@example.com    |
+| 3  | Bob Wilson | bob@example.com     |
++----+------------+---------------------+
+3 rows in set`,
+
+            'SELECT * FROM products': `+----+---------------+-------+---------+
+| id | name          | price | stock   |
++----+---------------+-------+---------+
+| 1  | Laptop        | 999   | 50      |
+| 2  | Mouse         | 25    | 200     |
+| 3  | Keyboard      | 75    | 150     |
++----+---------------+-------+---------+
+3 rows in set`,
+
+            'SELECT * FROM orders': `+----+----------+------------+----------+
+| id | user_id  | product_id | quantity |
++----+----------+------------+----------+
+| 1  | 1        | 1          | 1        |
+| 2  | 2        | 2          | 2        |
+| 3  | 1        | 3          | 1        |
++----+----------+------------+----------+
+3 rows in set`,
+
+            'DESCRIBE users': `+-------+----------+------+-----+
+| Field | Type     | Null | Key |
++-------+----------+------+-----+
+| id    | INT      | NO   | PRI |
+| name  | CHAR(50) | NO   |     |
+| email | CHAR(100)| YES  |     |
++-------+----------+------+-----+
+3 rows in set`
+        };
+
+        let queryHistory = [];
+
+        function executeQuery() {
+            const queryInput = document.getElementById('queryInput');
+            const outputArea = document.getElementById('outputArea');
+            const query = queryInput.value.trim();
+
+            if (!query) {
+                outputArea.textContent = 'Error: Please enter a query';
+                outputArea.className = 'output-area error';
+                return;
+            }
+
+            // Add to history
+            addToHistory(query);
+
+            // Simulate query execution
+            outputArea.textContent = 'Executing query...';
+            outputArea.className = 'output-area';
+
+            setTimeout(() => {
+                const upperQuery = query.toUpperCase();
+                let response = '';
+
+                // Match against demo responses
+                for (const [key, value] of Object.entries(demoResponses)) {
+                    if (upperQuery.includes(key)) {
+                        response = value;
+                        break;
+                    }
+                }
+
+                if (!response) {
+                    // Generic responses for other queries
+                    if (upperQuery.startsWith('CREATE')) {
+                        response = 'Query OK, 0 rows affected\nTable created successfully';
+                    } else if (upperQuery.startsWith('INSERT')) {
+                        response = 'Query OK, 1 row affected';
+                    } else if (upperQuery.startsWith('UPDATE')) {
+                        response = 'Query OK, 1 row affected';
+                    } else if (upperQuery.startsWith('DELETE')) {
+                        response = 'Query OK, 0 rows affected';
+                    } else if (upperQuery.startsWith('DROP')) {
+                        response = 'Query OK, 0 rows affected\nTable dropped';
+                    } else {
+                        response = `Demo Mode: This is a GUI demonstration.\n\nYour query:\n${query}\n\nIn production, this would connect to the actual DBMS backend.`;
+                    }
+                }
+
+                outputArea.textContent = response;
+                outputArea.className = 'output-area success';
+
+                // Update status bar
+                updateStatusBar();
+            }, 300);
+        }
+
+        function clearQuery() {
+            document.getElementById('queryInput').value = '';
+            document.getElementById('queryInput').focus();
+        }
+
+        function clearResults() {
+            document.getElementById('outputArea').textContent = 'Ready to execute queries...';
+            document.getElementById('outputArea').className = 'output-area';
+        }
+
+        function copyResults() {
+            const output = document.getElementById('outputArea').textContent;
+            navigator.clipboard.writeText(output).then(() => {
+                alert('Results copied to clipboard!');
+            });
+        }
+
+        function formatQuery() {
+            const queryInput = document.getElementById('queryInput');
+            let query = queryInput.value;
+            
+            // Simple formatting
+            query = query.replace(/\b(SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|DROP|DESCRIBE|SHOW)\b/gi, '\n$1')
+                        .replace(/;/g, ';\n')
+                        .trim();
+            
+            queryInput.value = query;
+        }
+
+        function insertQuery(query) {
+            const queryInput = document.getElementById('queryInput');
+            queryInput.value = query;
+            queryInput.focus();
+        }
+
+        function loadHistoryQuery(query) {
+            insertQuery(query);
+        }
+
+        function addToHistory(query) {
+            queryHistory.unshift(query);
+            if (queryHistory.length > 10) {
+                queryHistory.pop();
+            }
+            updateHistoryDisplay();
+        }
+
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = queryHistory
+                .map(q => `<div class="history-item" onclick="loadHistoryQuery('${q.replace(/'/g, "\\'")}')">${q.substring(0, 50)}${q.length > 50 ? '...' : ''}</div>`)
+                .join('');
+        }
+
+        function loadTable(tableName) {
+            insertQuery(`SELECT * FROM ${tableName};`);
+            executeQuery();
+        }
+
+        function createNewTable() {
+            const tableName = prompt('Enter table name:');
+            if (tableName) {
+                insertQuery(`CREATE TABLE ${tableName} (id INT, name CHAR(50));`);
+            }
+        }
+
+        function updateStatusBar() {
+            const statusItems = document.querySelectorAll('.status-item');
+            const lastQueryItem = statusItems[statusItems.length - 1];
+            const time = (Math.random() * 0.05).toFixed(3);
+            lastQueryItem.innerHTML = `<span>⏱️ Last query: ${time}s</span>`;
+        }
+
+        // Allow Ctrl+Enter to execute
+        document.getElementById('queryInput').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                executeQuery();
+            }
+        });
+
+        // Initialize with a welcome message
+        window.onload = function() {
+            document.getElementById('outputArea').textContent = `Welcome to SQL DBMS GUI Demo! 🎉
+
+This is a demonstration interface showing what a web-based GUI for your SQL DBMS could look like.
+
+Features:
+✓ Interactive SQL query editor
+✓ Quick query templates
+✓ Table browser
+✓ Query history
+✓ Syntax formatting
+✓ Copy results functionality
+
+Try clicking on the quick queries or type your own SQL commands!
+
+Press Ctrl+Enter to execute queries quickly.`;
+            document.getElementById('outputArea').className = 'output-area';
+        };
+    </script>
+</body>
+</html>
